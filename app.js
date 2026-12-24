@@ -27,19 +27,22 @@ if(novas){if(!novas.length){alert('Nenhuma questão válida nesse arquivo.');ret
 if(banco.length&&!confirm('Substituir as '+banco.length+' questões do celular por '+novas.length+'?'))return;await gravar('banco',novas)}
 await gravar('imagens',imagens);alert(novas?novas.length+' questões importadas!':'Figuras importadas!');inicio()}catch(e){alert('Não consegui importar esse arquivo.')}}
 
-async function inicio(){document.body.className='';banco=(await ler('banco'))||[];const h=(await ler('historico'))||[];T.textContent='';scrollTo(0,0);
-const c=h.reduce((s,r)=>s+r.acertos,0),n=h.reduce((s,r)=>s+r.total,0);
+function atalho(tag,icone,titulo,desc,cls,fn){const e=el(tag,null,'atalho '+(cls||''),fn);const ic=document.createElement('i');ic.textContent=icone;const tx=document.createElement('span'),t=document.createElement('b'),d=document.createElement('small');t.textContent=titulo;d.textContent=desc;tx.append(t,d);e.append(ic,tx);return e}
+async function inicio(){document.body.className='';banco=(await ler('banco'))||[];T.textContent='';scrollTo(0,0);
 const topo=el('div',null,'hero');topo.innerHTML='<small>TREINAMENTO US N2</small><h1>Domine o ultrassom industrial</h1>';
-const st=el('div',null,'stats');for(const[v,t]of[[banco.length,'questões'],[n?Math.round(100*c/n)+'%':'—','aproveitamento'],[h.length,'simulados']]){const d=document.createElement('div'),x=document.createElement('b');x.textContent=v;d.append(x,t);st.appendChild(d)}
-if(!banco.length)el('div','Para começar, toque no botão abaixo e escolha o arquivo minhas_341_questoes.csv na pasta Downloads.','c');
-else{el('h2','Novo simulado');
+atalho('button','▶','Iniciar simulado',banco.length?banco.length+' questões disponíveis':'Importe as questões primeiro','p',configurar);
+atalho('button','📊','Desempenho','Seus resultados e pontos fracos','',desempenho);
+const lb=atalho('label','⬆','Importar questões','Planilha, arquivo ou figuras','b'),inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=()=>importar([...inp.files]);lb.appendChild(inp);
+atalho('button','✕','Fechar aplicativo','Sair do treinamento','sair',fechar)}
+function fechar(){if(!confirm('Fechar o aplicativo?'))return;window.close();
+setTimeout(()=>{T.textContent='';el('h2','Até a próxima!');el('div','Para fechar, use o botão ou gesto de início do celular.','c');el('button','Voltar ao app','p',inicio)},300)}
+function configurar(){if(!banco.length){alert('Importe as questões primeiro.');return}T.textContent='';scrollTo(0,0);el('h2','Novo simulado');
 const a=sel('Assunto',['Todos',...new Set(banco.map(q=>q.materia))]),nv=sel('Nível',['Todos',...NIVEIS]),qt=sel('Questões',[20,10,30,40,60]),m=sel('Correção',['Final','Imediata']);
 el('button','INICIAR SIMULADO  →','p',()=>{const f=banco.filter(q=>(a.value=='Todos'||q.materia==a.value)&&(nv.value=='Todos'||q.nivel==nv.value));
 if(!f.length){alert('Não há questões com esse filtro.');return}
 for(let k=f.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[f[k],f[j]]=[f[j],f[k]]}
-prova=f.slice(0,+qt.value);R=prova.map(()=>-1);i=0;imediata=m.value=='Imediata';inicioProva=Date.now();mostrar()})}
-el('button','📊  Meu desempenho','',desempenho);
-const lb=el('label','⬆  Importar questões ou figuras',banco.length?'b':'b p'),inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=()=>importar([...inp.files]);lb.appendChild(inp)}
+prova=f.slice(0,+qt.value);R=prova.map(()=>-1);i=0;imediata=m.value=='Imediata';inicioProva=Date.now();mostrar()});
+el('button','Voltar','link',inicio)}
 
 async function figura(q){if(!q.imagem)return;const img=el('img'),f=((await ler('imagens'))||{})[q.imagem];
 if(f)img.src=URL.createObjectURL(f);else img.alt='[Figura não importada: '+q.imagem+']'}
