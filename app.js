@@ -1,5 +1,5 @@
 const T=document.getElementById('t'),L='ABCDE',NIVEIS=['Básico','Intermediário','Avançado'];
-let banco,prova,i,R,imediata;
+let banco,prova,i,R,imediata,inicioProva;
 function el(tag,txt,cls,fn){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;T.appendChild(e);return e}
 function sel(rotulo,ops){el('div',rotulo,'rot');const s=el('select');ops.forEach(o=>{const e=document.createElement('option');e.textContent=o;s.appendChild(e)});return s}
 const db=new Promise((ok,no)=>{const r=indexedDB.open('usn2',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=no});
@@ -37,22 +37,44 @@ const a=sel('Assunto',['Todos',...new Set(banco.map(q=>q.materia))]),nv=sel('Ní
 el('button','INICIAR SIMULADO  →','p',()=>{const f=banco.filter(q=>(a.value=='Todos'||q.materia==a.value)&&(nv.value=='Todos'||q.nivel==nv.value));
 if(!f.length){alert('Não há questões com esse filtro.');return}
 for(let k=f.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[f[k],f[j]]=[f[j],f[k]]}
-prova=f.slice(0,+qt.value);R=prova.map(()=>-1);i=0;imediata=m.value=='Imediata';mostrar()})}
+prova=f.slice(0,+qt.value);R=prova.map(()=>-1);i=0;imediata=m.value=='Imediata';inicioProva=Date.now();mostrar()})}
+el('button','📊  Meu desempenho','',desempenho);
 const lb=el('label','⬆  Importar questões ou figuras',banco.length?'b':'b p'),inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.onchange=()=>importar([...inp.files]);lb.appendChild(inp)}
 
 async function figura(q){if(!q.imagem)return;const img=el('img'),f=((await ler('imagens'))||{})[q.imagem];
 if(f)img.src=URL.createObjectURL(f);else img.alt='[Figura não importada: '+q.imagem+']'}
+function no(pai,tag,cls,txt,fn){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;pai.appendChild(e);return e}
+const relogio=()=>{const s=Math.floor((Date.now()-inicioProva)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>{const r=document.getElementById('rel');if(r)r.textContent='⏱ '+relogio()},1000);
 function mostrar(){T.textContent='';scrollTo(0,0);const q=prova[i],fim=imediata&&R[i]>=0;
-el('div','Questão '+(i+1)+' de '+prova.length+' • '+q.materia);el('div',q.enunciado,'c');figura(q);
-const area=el('div');q.alternativas.forEach((a,k)=>area.appendChild(el('button',L[k]+') '+a,fim&&k==q.correta?'v':fim&&k==R[i]?'x':k==R[i]?'m':'',()=>{if(!fim){R[i]=k;mostrar()}})));
-if(fim&&q.comentario)el('div',q.comentario,'c');
-if(i<prova.length-1)el('button','Próxima →','p',()=>{i++;mostrar()});
-if(i>0)el('button','← Anterior','',()=>{i--;mostrar()});
-el('button','Finalizar','',finalizar);
-el('button','Sair da prova','',()=>{if(confirm('Sair? As respostas serão perdidas.'))inicio()})}
+const topo=el('div',null,'topo'),l=no(topo,'div','lin');no(l,'b','',(i+1)+' / '+prova.length);no(l,'span','rel','⏱ '+relogio()).id='rel';
+no(no(topo,'div','barra'),'i').style.width=100*R.filter(r=>r>=0).length/prova.length+'%';
+const mapa=no(topo,'div','mapa');prova.forEach((_,k)=>no(mapa,'button',(R[k]>=0?'feita ':'')+(k==i?'atual':''),k+1,()=>{i=k;mostrar()}));
+mapa.children[i].scrollIntoView({block:'nearest',inline:'center'});
+el('div',q.materia+' • '+q.nivel,'rot');el('div',q.enunciado,'c');figura(q);
+q.alternativas.forEach((a,k)=>{const o=el('button',null,'op '+(fim&&k==q.correta?'v':fim&&k==R[i]?'x':k==R[i]?'m':''),()=>{if(!fim){R[i]=k;mostrar()}});no(o,'b','',L[k]);no(o,'span','',a)});
+if(fim)el('div',(R[i]==q.correta?'✅ Você acertou!':'❌ A correta é a '+L[q.correta]+'.')+(q.comentario?'\n'+q.comentario:''),'c');
+el('button','Sair da prova','link',()=>{if(confirm('Sair? As respostas serão perdidas.'))inicio()});
+const pe=el('div',null,'pe');no(pe,'button','','←',()=>{if(i>0){i--;mostrar()}}).disabled=!i;
+if(i<prova.length-1){no(pe,'button','','Finalizar',finalizar);no(pe,'button','p','Próxima →',()=>{i++;mostrar()})}else no(pe,'button','p','Finalizar ✓',finalizar)}
+
+async function desempenho(){const h=(await ler('historico'))||[];T.textContent='';scrollTo(0,0);el('h2','Meu desempenho');
+if(!h.length)el('div','Finalize um simulado para ver seus números aqui.','c');else{
+const notas=h.map(r=>Math.round(100*r.acertos/r.total)),c=h.reduce((s,r)=>s+r.acertos,0),n=h.reduce((s,r)=>s+r.total,0),g=Math.round(100*c/n);
+const an=el('div',null,'anel');an.style.setProperty('--p',g+'%');no(an,'div','',g+'%');
+cartoes([[h.length,'simulados'],[Math.max(...notas)+'%','melhor nota'],[n,'respondidas']]);
+const soma={};h.forEach(r=>Object.entries(r.assuntos||{}).forEach(([m,v])=>{const x=soma[m]||(soma[m]=[0,0]);x[0]+=v[0];x[1]+=v[1]}));
+const lista=Object.entries(soma).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+if(lista.length){el('div','Por assunto (do mais fraco ao mais forte)','rot');const cx=el('div',null,'c');
+lista.forEach(([m,[a,t]])=>{const p=Math.round(100*a/t),l=no(cx,'div','lin');no(l,'span','',m);no(l,'b','',p+'%');const f=no(no(cx,'div','barra'),'i');f.style.width=p+'%';f.style.background=p<60?'#ff6b6b':p<80?'#f0b43c':'#34d399'})}
+el('div','Últimos simulados','rot');const cx=el('div',null,'c');h.slice(-8).reverse().forEach(r=>{const l=no(cx,'div','lin');no(l,'span','',new Date(r.data).toLocaleDateString('pt-BR'));no(l,'b','',r.acertos+'/'+r.total+' • '+Math.round(100*r.acertos/r.total)+'%')})}
+el('button','Voltar ao início','p',inicio)}
+function cartoes(itens){const st=el('div',null,'stats');for(const[v,t]of itens){const d=no(st,'div');no(d,'b','',v);d.append(t)}}
+
 async function finalizar(){const b=R.filter(r=>r<0).length;if(b&&!confirm(b+' em branco. Finalizar?'))return;
 const c=prova.filter((q,k)=>q.correta==R[k]).length,h=(await ler('historico'))||[];
-await gravar('historico',[...h,{data:new Date().toISOString(),acertos:c,total:prova.length}]);
+const assuntos={};prova.forEach((q,k)=>{const x=assuntos[q.materia]||(assuntos[q.materia]=[0,0]);x[0]+=q.correta==R[k];x[1]++});
+await gravar('historico',[...h,{data:new Date().toISOString(),acertos:c,total:prova.length,assuntos}]);
 T.textContent='';scrollTo(0,0);el('h2','Nota: '+Math.round(100*c/prova.length)+'% ('+c+' de '+prova.length+')');el('button','Voltar ao início','p',inicio);
 for(const[k,q]of prova.entries()){el('div',(k+1)+'. '+(R[k]==q.correta?'ACERTOU':'ERROU')+'\n'+q.enunciado+'\nCorreta: '+L[q.correta]+') '+q.alternativas[q.correta]+(q.comentario?'\n'+q.comentario:''),'c '+(R[k]==q.correta?'v':'x'));await figura(q)}}
 
