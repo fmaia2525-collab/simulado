@@ -27,7 +27,7 @@ if(novas){if(!novas.length){alert('Nenhuma questão válida nesse arquivo.');ret
 if(banco.length&&!confirm('Substituir as '+banco.length+' questões do celular por '+novas.length+'?'))return;await gravar('banco',novas)}
 await gravar('imagens',imagens);alert(novas?novas.length+' questões importadas!':'Figuras importadas!');inicio()}catch(e){alert('Não consegui importar esse arquivo.')}}
 
-async function inicio(){banco=(await ler('banco'))||[];const h=(await ler('historico'))||[];T.textContent='';scrollTo(0,0);
+async function inicio(){document.body.className='';banco=(await ler('banco'))||[];const h=(await ler('historico'))||[];T.textContent='';scrollTo(0,0);
 const c=h.reduce((s,r)=>s+r.acertos,0),n=h.reduce((s,r)=>s+r.total,0);
 const topo=el('div',null,'hero');topo.innerHTML='<small>TREINAMENTO US N2</small><h1>Domine o ultrassom industrial</h1>';
 const st=el('div',null,'stats');for(const[v,t]of[[banco.length,'questões'],[n?Math.round(100*c/n)+'%':'—','aproveitamento'],[h.length,'simulados']]){const d=document.createElement('div'),x=document.createElement('b');x.textContent=v;d.append(x,t);st.appendChild(d)}
@@ -46,17 +46,16 @@ if(f)img.src=URL.createObjectURL(f);else img.alt='[Figura não importada: '+q.im
 function no(pai,tag,cls,txt,fn){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;pai.appendChild(e);return e}
 const relogio=()=>{const s=Math.floor((Date.now()-inicioProva)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 setInterval(()=>{const r=document.getElementById('rel');if(r)r.textContent='⏱ '+relogio()},1000);
-function mostrar(){T.textContent='';scrollTo(0,0);const q=prova[i],fim=imediata&&R[i]>=0;
-const topo=el('div',null,'topo'),l=no(topo,'div','lin');no(l,'b','',(i+1)+' / '+prova.length);no(l,'span','rel','⏱ '+relogio()).id='rel';
-no(no(topo,'div','barra'),'i').style.width=100*R.filter(r=>r>=0).length/prova.length+'%';
-const mapa=no(topo,'div','mapa');prova.forEach((_,k)=>no(mapa,'button',(R[k]>=0?'feita ':'')+(k==i?'atual':''),k+1,()=>{i=k;mostrar()}));
-mapa.children[i].scrollIntoView({block:'nearest',inline:'center'});
-el('div',q.materia+' • '+q.nivel,'rot');el('div',q.enunciado,'c');figura(q);
+function mostrar(){T.textContent='';scrollTo(0,0);document.body.className='prova';const q=prova[i],fim=imediata&&R[i]>=0;
+const topo=el('div',null,'lin');no(topo,'b','',q.materia);no(topo,'span','rel','⏱ '+relogio()).id='rel';
+const cartao=el('div',null,'cartao');no(cartao,'small','','QUESTÃO '+(i+1)+' DE '+prova.length);no(cartao,'div','',q.enunciado);figura(q);
 q.alternativas.forEach((a,k)=>{const o=el('button',null,'op '+(fim&&k==q.correta?'v':fim&&k==R[i]?'x':k==R[i]?'m':''),()=>{if(!fim){R[i]=k;mostrar()}});no(o,'b','',L[k]);no(o,'span','',a)});
 if(fim)el('div',(R[i]==q.correta?'✅ Você acertou!':'❌ A correta é a '+L[q.correta]+'.')+(q.comentario?'\n'+q.comentario:''),'c');
-el('button','Sair da prova','link',()=>{if(confirm('Sair? As respostas serão perdidas.'))inicio()});
+const mapa=el('div',null,'mapa');prova.forEach((_,k)=>no(mapa,'button',(R[k]>=0?'feita ':'')+(k==i?'atual':''),k+1,()=>{i=k;mostrar()}));
 const pe=el('div',null,'pe');no(pe,'button','','←',()=>{if(i>0){i--;mostrar()}}).disabled=!i;
-if(i<prova.length-1){no(pe,'button','','Finalizar',finalizar);no(pe,'button','p','Próxima →',()=>{i++;mostrar()})}else no(pe,'button','p','Finalizar ✓',finalizar)}
+if(i<prova.length-1)no(pe,'button','p','Próxima →',()=>{i++;mostrar()});else no(pe,'button','p','Finalizar ✓',finalizar);
+if(i<prova.length-1)el('button','Finalizar prova','link',finalizar);
+el('button','Sair da prova','link',()=>{if(confirm('Sair? As respostas serão perdidas.'))inicio()})}
 
 async function desempenho(){const h=(await ler('historico'))||[];T.textContent='';scrollTo(0,0);el('h2','Meu desempenho');
 if(!h.length)el('div','Finalize um simulado para ver seus números aqui.','c');else{
@@ -71,7 +70,7 @@ el('div','Últimos simulados','rot');const cx=el('div',null,'c');h.slice(-8).rev
 el('button','Voltar ao início','p',inicio)}
 function cartoes(itens){const st=el('div',null,'stats');for(const[v,t]of itens){const d=no(st,'div');no(d,'b','',v);d.append(t)}}
 
-async function finalizar(){const b=R.filter(r=>r<0).length;if(b&&!confirm(b+' em branco. Finalizar?'))return;
+async function finalizar(){const b=R.filter(r=>r<0).length;if(b&&!confirm(b+' em branco. Finalizar?'))return;document.body.className='';
 const c=prova.filter((q,k)=>q.correta==R[k]).length,h=(await ler('historico'))||[];
 const assuntos={};prova.forEach((q,k)=>{const x=assuntos[q.materia]||(assuntos[q.materia]=[0,0]);x[0]+=q.correta==R[k];x[1]++});
 await gravar('historico',[...h,{data:new Date().toISOString(),acertos:c,total:prova.length,assuntos}]);
