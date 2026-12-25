@@ -1,7 +1,7 @@
 const TIPOS=['Teórica geral','Teórica específica'],ESPECIFICA=/\bPR[- ]?\d|procedimento|\bnorma|\bN[- ]?1[56]\d\d|ASME|AWS|\bAPI\b|Petrobras|crit[ée]rio de aceita/i;
 const tipo=q=>TIPOS.includes(q.tipo)?q.tipo:TIPOS[ESPECIFICA.test(q.enunciado)?1:0];
 const T=document.getElementById('t'),L='ABCDE',NIVEIS=['Básico','Intermediário','Avançado'];
-let banco,prova,i,R,imediata,inicioProva;
+let banco,prova,i,R,M,imediata,inicioProva;
 function el(tag,txt,cls,fn){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;T.appendChild(e);return e}
 function sel(rotulo,ops){el('div',rotulo,'rot');const s=el('select');ops.forEach(o=>{const e=document.createElement('option');e.textContent=o;s.appendChild(e)});return s}
 const db=new Promise((ok,no)=>{const r=indexedDB.open('usn2',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=no});
@@ -45,7 +45,7 @@ const tp=sel('Tipo de prova',['Geral e específica',...TIPOS]),a=sel('Assunto',[
 el('button','INICIAR SIMULADO  →','p',()=>{const f=banco.filter(q=>(a.value=='Todos'||q.materia==a.value)&&(nv.value=='Todos'||q.nivel==nv.value)&&(tp.value=='Geral e específica'||tipo(q)==tp.value));
 if(!f.length){alert('Não há questões com esse filtro.');return}
 for(let k=f.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[f[k],f[j]]=[f[j],f[k]]}
-prova=f.slice(0,+qt.value);R=prova.map(()=>-1);i=0;imediata=m.value=='Imediata';inicioProva=Date.now();mostrar()});
+prova=f.slice(0,+qt.value);R=prova.map(()=>-1);M=prova.map(()=>false);i=0;imediata=m.value=='Imediata';inicioProva=Date.now();mostrar()});
 el('button','Voltar','link',inicio)}
 
 async function figura(q){if(!q.imagem)return;const img=el('img'),f=((await ler('imagens'))||{})[q.imagem];
@@ -58,7 +58,8 @@ const topo=el('div',null,'lin');no(topo,'b','',q.materia);no(topo,'span','rel','
 const cartao=el('div',null,'cartao');no(cartao,'small','','QUESTÃO '+(i+1)+' DE '+prova.length+' • '+tipo(q).toUpperCase());no(cartao,'div','',q.enunciado);figura(q);
 q.alternativas.forEach((a,k)=>{const o=el('button',null,'op '+(fim&&k==q.correta?'v':fim&&k==R[i]?'x':k==R[i]?'m':''),()=>{if(!fim){R[i]=k;mostrar()}});no(o,'b','',L[k]);no(o,'span','',a)});
 if(fim)el('div',(R[i]==q.correta?'✅ Você acertou!':'❌ A correta é a '+L[q.correta]+'.')+(q.comentario?'\n'+q.comentario:''),'c');
-const mapa=el('div',null,'mapa');prova.forEach((_,k)=>no(mapa,'button',(R[k]>=0?'feita ':'')+(k==i?'atual':''),k+1,()=>{i=k;mostrar()}));
+el('button',M[i]?'🚩 Marcada para revisar (tocar para tirar)':'🏳 Marcar para revisar','revisar'+(M[i]?' on':''),()=>{const y=scrollY;M[i]=!M[i];mostrar();scrollTo(0,y)});
+const mapa=el('div',null,'mapa');prova.forEach((_,k)=>no(mapa,'button',(R[k]>=0?'feita ':'')+(M[k]?'marc ':'')+(k==i?'atual':''),k+1,()=>{i=k;mostrar()}));
 const pe=el('div',null,'pe');no(pe,'button','','←',()=>{if(i>0){i--;mostrar()}}).disabled=!i;
 if(i<prova.length-1)no(pe,'button','p','Próxima →',()=>{i++;mostrar()});else no(pe,'button','p','Finalizar ✓',finalizar);
 if(i<prova.length-1)el('button','Finalizar prova','link',finalizar);
@@ -79,7 +80,7 @@ el('div','Últimos simulados','rot');const cx=el('div',null,'c');h.slice(-8).rev
 el('button','Voltar ao início','p',inicio)}
 function cartoes(itens){const st=el('div',null,'stats');for(const[v,t]of itens){const d=no(st,'div');no(d,'b','',v);d.append(t)}}
 
-async function finalizar(){const b=R.filter(r=>r<0).length;if(b&&!confirm(b+' em branco. Finalizar?'))return;document.body.className='';
+async function finalizar(){const b=R.filter(r=>r<0).length,v=M.filter(Boolean).length;if((b||v)&&!confirm(b+' em branco e '+v+' marcada(s) para revisar. Finalizar mesmo assim?'))return;document.body.className='';
 const c=prova.filter((q,k)=>q.correta==R[k]).length,h=(await ler('historico'))||[];
 const tipos={};prova.forEach((q,k)=>{const x=tipos[tipo(q)]||(tipos[tipo(q)]=[0,0]);x[0]+=q.correta==R[k];x[1]++});
 const assuntos={};prova.forEach((q,k)=>{const x=assuntos[q.materia]||(assuntos[q.materia]=[0,0]);x[0]+=q.correta==R[k];x[1]++});
